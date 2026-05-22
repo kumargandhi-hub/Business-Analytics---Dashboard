@@ -1,0 +1,557 @@
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║        🚀 ADVANCED BUSINESS ANALYTICS DASHBOARD - GOOGLE COLAB             ║
+# ║      Machine Learning Revenue Forecasting using Gradio + Plotly            ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+
+# ==============================================================================
+# STEP 1: INSTALL REQUIRED LIBRARIES
+# ==============================================================================
+
+!pip install -q gradio plotly pandas numpy scikit-learn
+
+# ==============================================================================
+# STEP 2: IMPORT LIBRARIES
+# ==============================================================================
+
+import gradio as gr
+import pandas as pd
+import numpy as np
+
+import plotly.graph_objects as go
+
+from sklearn.linear_model import LinearRegression
+from sklearn.metrics import (
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score
+)
+
+# ==============================================================================
+# STEP 3: BUSINESS ANALYTICS FUNCTION
+# ==============================================================================
+
+def analyze_business(months_input, revenue_input):
+
+    try:
+
+        # ==========================================================================
+        # CLEAN INPUT DATA
+        # ==========================================================================
+
+        months = [m.strip() for m in months_input.split(",")]
+
+        revenue = [float(r.strip()) for r in revenue_input.split(",")]
+
+        # ==========================================================================
+        # VALIDATION
+        # ==========================================================================
+
+        if len(months) != len(revenue):
+
+            return (
+                "❌ ERROR:\n\n"
+                "The number of months and revenue values must be equal.",
+                None
+            )
+
+        if len(months) < 4:
+
+            return (
+                "❌ ERROR:\n\n"
+                "Please enter at least 4 months of data.",
+                None
+            )
+
+        # ==========================================================================
+        # CREATE DATAFRAME
+        # ==========================================================================
+
+        df = pd.DataFrame({
+            "Month": months,
+            "Revenue": revenue
+        })
+
+        # ==========================================================================
+        # MACHINE LEARNING PREPARATION
+        # ==========================================================================
+
+        X = np.arange(len(revenue)).reshape(-1, 1)
+
+        y = np.array(revenue)
+
+        # ==========================================================================
+        # TRAIN LINEAR REGRESSION MODEL
+        # ==========================================================================
+
+        model = LinearRegression()
+
+        model.fit(X, y)
+
+        # ==========================================================================
+        # PREDICTIONS
+        # ==========================================================================
+
+        trend_predictions = model.predict(X)
+
+        future_X = np.arange(
+            len(revenue),
+            len(revenue) + 3
+        ).reshape(-1, 1)
+
+        future_predictions = model.predict(future_X)
+
+        # ==========================================================================
+        # METRICS
+        # ==========================================================================
+
+        slope = model.coef_[0]
+
+        intercept = model.intercept_
+
+        total_revenue = np.sum(y)
+
+        average_revenue = np.mean(y)
+
+        highest_revenue = np.max(y)
+
+        lowest_revenue = np.min(y)
+
+        growth_rate = (
+            ((y[-1] - y[0]) / y[0]) * 100
+            if y[0] != 0 else 0
+        )
+
+        r2 = r2_score(y, trend_predictions)
+
+        mse = mean_squared_error(y, trend_predictions)
+
+        mae = mean_absolute_error(y, trend_predictions)
+
+        # ==========================================================================
+        # TREND DETECTION
+        # ==========================================================================
+
+        if slope > 0:
+
+            trend = "📈 GROWING"
+
+            business_status = "Business revenue is increasing."
+
+            recommendation = (
+                "Increase marketing, scale operations, "
+                "and expand customer reach."
+            )
+
+        elif slope < 0:
+
+            trend = "📉 DECLINING"
+
+            business_status = "Business revenue is decreasing."
+
+            recommendation = (
+                "Reduce costs, improve customer retention, "
+                "and optimize strategy."
+            )
+
+        else:
+
+            trend = "➡️ STABLE"
+
+            business_status = "Business revenue is stable."
+
+            recommendation = (
+                "Focus on innovation and new growth opportunities."
+            )
+
+        # ==========================================================================
+        # CREATE ADVANCED PLOTLY DASHBOARD
+        # ==========================================================================
+
+        fig = go.Figure()
+
+        # --------------------------------------------------------------------------
+        # ACTUAL REVENUE
+        # --------------------------------------------------------------------------
+
+        fig.add_trace(
+
+            go.Bar(
+                x=months,
+                y=revenue,
+                name="Actual Revenue",
+
+                text=[
+                    f"${value:,.0f}"
+                    for value in revenue
+                ],
+
+                textposition="outside"
+            )
+        )
+
+        # --------------------------------------------------------------------------
+        # TREND LINE
+        # --------------------------------------------------------------------------
+
+        fig.add_trace(
+
+            go.Scatter(
+                x=months,
+                y=trend_predictions,
+
+                mode="lines+markers",
+
+                name="Trend Line",
+
+                line=dict(
+                    width=4
+                )
+            )
+        )
+
+        # --------------------------------------------------------------------------
+        # FUTURE PREDICTIONS
+        # --------------------------------------------------------------------------
+
+        future_months = [
+            "Future Month 1",
+            "Future Month 2",
+            "Future Month 3"
+        ]
+
+        fig.add_trace(
+
+            go.Bar(
+                x=future_months,
+                y=future_predictions,
+
+                name="Forecast Revenue",
+
+                text=[
+                    f"${value:,.0f}"
+                    for value in future_predictions
+                ],
+
+                textposition="outside"
+            )
+        )
+
+        # --------------------------------------------------------------------------
+        # LAYOUT
+        # --------------------------------------------------------------------------
+
+        fig.update_layout(
+
+            title={
+                "text": "🚀 AI Business Analytics Dashboard",
+                "x": 0.5
+            },
+
+            xaxis_title="Months",
+
+            yaxis_title="Revenue ($)",
+
+            template="plotly_dark",
+
+            height=650,
+
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="right",
+                x=1
+            )
+        )
+
+        # ==========================================================================
+        # CREATE REPORT
+        # ==========================================================================
+
+        report = f"""
+
+🚀 ADVANCED BUSINESS ANALYTICS REPORT
+════════════════════════════════════════════════════
+
+📅 TOTAL MONTHS ANALYZED
+{len(months)}
+
+════════════════════════════════════════════════════
+
+💰 REVENUE STATISTICS
+
+• Total Revenue:
+  ${total_revenue:,.2f}
+
+• Average Revenue:
+  ${average_revenue:,.2f}
+
+• Highest Revenue:
+  ${highest_revenue:,.2f}
+
+• Lowest Revenue:
+  ${lowest_revenue:,.2f}
+
+• Overall Growth Rate:
+  {growth_rate:.2f}%
+
+════════════════════════════════════════════════════
+
+🤖 MACHINE LEARNING MODEL
+
+Linear Regression Formula:
+
+y = mx + b
+
+• Slope (m):
+  {slope:.2f}
+
+• Intercept (b):
+  {intercept:.2f}
+
+════════════════════════════════════════════════════
+
+📊 MODEL ACCURACY
+
+• R² Score:
+  {r2:.4f}
+
+• Mean Squared Error:
+  {mse:.2f}
+
+• Mean Absolute Error:
+  {mae:.2f}
+
+════════════════════════════════════════════════════
+
+📈 BUSINESS TREND ANALYSIS
+
+Trend:
+{trend}
+
+Status:
+{business_status}
+
+════════════════════════════════════════════════════
+
+🔮 FUTURE REVENUE FORECAST
+
+• Future Month 1:
+  ${future_predictions[0]:,.2f}
+
+• Future Month 2:
+  ${future_predictions[1]:,.2f}
+
+• Future Month 3:
+  ${future_predictions[2]:,.2f}
+
+════════════════════════════════════════════════════
+
+💡 BUSINESS RECOMMENDATION
+
+{recommendation}
+
+════════════════════════════════════════════════════
+
+📚 INTERPRETATION GUIDE
+
+• Positive slope → Revenue increasing
+• Negative slope → Revenue decreasing
+• High R² score → Better prediction quality
+• Low MSE and MAE → More accurate model
+
+════════════════════════════════════════════════════
+"""
+
+        return report, fig
+
+    except Exception as e:
+
+        return (
+            f"""
+❌ ERROR OCCURRED
+
+{str(e)}
+
+✅ CHECK THE FOLLOWING:
+
+1. Use commas between months
+2. Use commas between revenue values
+3. Revenue values must be numbers only
+4. Both inputs must contain equal values
+""",
+            None
+        )
+
+# ==============================================================================
+# STEP 4: SAMPLE DATA
+# ==============================================================================
+
+sample_months = (
+    "Jan, Feb, Mar, Apr, May, Jun, Jul, Aug"
+)
+
+sample_revenue = (
+    "45000, 50000, 52000, 61000, 68000, 72000, 79000, 85000"
+)
+
+# ==============================================================================
+# STEP 5: CREATE PROFESSIONAL GRADIO INTERFACE
+# ==============================================================================
+
+with gr.Blocks(
+
+    theme=gr.themes.Soft(),
+
+    title="Advanced Business Analytics Dashboard"
+
+) as demo:
+
+    # ==========================================================================
+    # HEADER
+    # ==========================================================================
+
+    gr.Markdown("""
+
+# 🚀 Advanced Business Analytics Dashboard
+
+### AI-Powered Revenue Forecasting using Machine Learning
+
+Analyze your business performance, detect trends,
+and forecast future revenue using Linear Regression.
+
+""")
+
+    # ==========================================================================
+    # INPUT SECTION
+    # ==========================================================================
+
+    with gr.Row():
+
+        # ----------------------------------------------------------------------
+        # LEFT SIDE
+        # ----------------------------------------------------------------------
+
+        with gr.Column():
+
+            gr.Markdown("## 📥 Enter Business Data")
+
+            months_input = gr.Textbox(
+
+                label="Months (Comma Separated)",
+
+                value=sample_months,
+
+                placeholder="Jan, Feb, Mar..."
+            )
+
+            revenue_input = gr.Textbox(
+
+                label="Revenue Values (Comma Separated)",
+
+                value=sample_revenue,
+
+                placeholder="50000, 55000, 62000..."
+            )
+
+            analyze_button = gr.Button(
+
+                "🚀 Analyze Business",
+
+                variant="primary"
+            )
+
+            gr.Markdown("""
+
+## 📚 Features
+
+✅ Machine Learning Revenue Forecasting  
+✅ Linear Regression Trend Analysis  
+✅ Business Growth Detection  
+✅ AI Revenue Prediction  
+✅ Interactive Plotly Dashboard  
+✅ Statistical Accuracy Metrics  
+✅ Professional Business Report  
+
+""")
+
+        # ----------------------------------------------------------------------
+        # RIGHT SIDE
+        # ----------------------------------------------------------------------
+
+        with gr.Column():
+
+            report_output = gr.Textbox(
+
+                label="📋 Business Analytics Report",
+
+                lines=35
+            )
+
+    # ==========================================================================
+    # CHART OUTPUT
+    # ==========================================================================
+
+    chart_output = gr.Plot(
+
+        label="📊 Interactive Analytics Dashboard"
+    )
+
+    # ==========================================================================
+    # BUTTON FUNCTION
+    # ==========================================================================
+
+    analyze_button.click(
+
+        fn=analyze_business,
+
+        inputs=[
+            months_input,
+            revenue_input
+        ],
+
+        outputs=[
+            report_output,
+            chart_output
+        ]
+    )
+
+    # ==========================================================================
+    # FOOTER
+    # ==========================================================================
+
+    gr.Markdown("""
+
+---
+
+🎓 Internship-Level AI Analytics Project
+
+### Technologies Used
+
+• Python  
+• Gradio  
+• Plotly  
+• Pandas  
+• NumPy  
+• Scikit-Learn  
+• Machine Learning  
+• Linear Regression  
+
+""")
+
+# ==============================================================================
+# STEP 6: LAUNCH APPLICATION
+# ==============================================================================
+
+print("🚀 Launching Advanced Business Analytics Dashboard...")
+
+demo.queue().launch(
+
+    share=True,
+
+    debug=True,
+
+    server_name="0.0.0.0",
+
+    server_port=7860
+)
